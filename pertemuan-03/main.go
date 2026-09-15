@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 )
 
 // TODO(Level 1): lihat SOAL.md untuk kontrak lengkap tiap fungsi di bawah.
@@ -33,10 +34,14 @@ type TokoTugas struct {
 }
 
 func TambahTugas(toko *TokoTugas, judul string) (Task, error) {
+
 	tugas := Task{
 		ID:      toko.NextID + 1,
 		Judul:   judul,
 		Selesai: false,
+	}
+	if strings.TrimSpace(tugas.Judul) == "" {
+		return Task{}, ErrInputKosong
 	}
 
 	toko.Daftar = append(toko.Daftar, tugas)
@@ -68,7 +73,12 @@ func HapusTugas(toko *TokoTugas, id int) error {
 // HapusTugasTercatat memanggil HapusTugas, lalu memakai defer untuk
 // MENCATAT hasilnya ke toko.Log -- baik saat berhasil maupun saat gagal.
 func HapusTugasTercatat(toko *TokoTugas, id int) error {
-	panic("belum diimplementasikan")
+	for _, task := range toko.Daftar {
+		if strings.TrimSpace(task.Judul) != "" {
+			return nil
+		}
+	}
+	return ErrInputKosong
 }
 
 // AmankanPanggilan menjalankan fn. Kalau fn panic, AmankanPanggilan
