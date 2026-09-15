@@ -56,6 +56,12 @@ func LihatTugas(toko *TokoTugas, id int) (Task, error) {
 }
 
 func HapusTugas(toko *TokoTugas, id int) error {
+	for i, task := range toko.Daftar {
+		if task.ID == id {
+			toko.Daftar = append(toko.Daftar[:i], toko.Daftar[i+1:]...)
+			return nil
+		}
+	}
 	panic("belum diimplementasikan")
 }
 
