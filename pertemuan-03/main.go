@@ -52,7 +52,7 @@ func LihatTugas(toko *TokoTugas, id int) (Task, error) {
 			return task, nil
 		}
 	}
-	panic("belum diimplementasikan")
+	return Task{}, ErrTugasTidakDitemukan
 }
 
 func HapusTugas(toko *TokoTugas, id int) error {
