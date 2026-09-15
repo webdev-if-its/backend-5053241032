@@ -73,12 +73,15 @@ func HapusTugas(toko *TokoTugas, id int) error {
 // HapusTugasTercatat memanggil HapusTugas, lalu memakai defer untuk
 // MENCATAT hasilnya ke toko.Log -- baik saat berhasil maupun saat gagal.
 func HapusTugasTercatat(toko *TokoTugas, id int) error {
-	for _, task := range toko.Daftar {
-		if strings.TrimSpace(task.Judul) != "" {
-			return nil
+	r := HapusTugas(toko, id)
+	defer func() {
+		if r == nil {
+			toko.Log = append(toko.Log, fmt.Sprintf("Berhasil, %d", id))
+		} else {
+			toko.Log = append(toko.Log, "tugas gagal dihapus")
 		}
-	}
-	return ErrInputKosong
+	}()
+	return r
 }
 
 // AmankanPanggilan menjalankan fn. Kalau fn panic, AmankanPanggilan
