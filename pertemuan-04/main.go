@@ -122,7 +122,15 @@ func (m *MemoryStore) Get(id int) (Task, error) {
 
 // List mengembalikan seluruh tugas. (Level 5)
 func (m *MemoryStore) List() []Task {
-	panic("belum diimplementasikan")
+	if len(m.tasks) == 0 {
+		return []Task{}
+	}
+
+	var allTask []Task
+	for _, t := range m.tasks {
+		allTask = append(allTask, t)
+	}
+	return allTask
 }
 
 // Delete menghapus tugas menurut ID. (Level 6)
