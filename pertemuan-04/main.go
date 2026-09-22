@@ -60,7 +60,11 @@ func (t *Task) MarkDone() {
 
 // Rename mengganti judul tugas. (Level 3)
 func (t *Task) Rename(judul string) error {
-	panic("belum diimplementasikan")
+	if strings.TrimSpace(judul) == "" {
+		return ErrInputKosong
+	}
+	t.Judul = strings.TrimSpace(judul)
+	return nil
 }
 
 // String membuat Task memenuhi fmt.Stringer. (Level 10)
