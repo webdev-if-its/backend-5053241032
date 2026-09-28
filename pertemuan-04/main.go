@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -166,12 +167,26 @@ func Map[T, U any](xs []T, f func(T) U) []U {
 
 // Contains melaporkan apakah v ada di xs. (Level 8)
 func Contains[T comparable](xs []T, v T) bool {
-	panic("belum diimplementasikan")
+	if slices.Contains(xs, v) {
+		return true
+	}
+	return false
 }
 
 // Max mengembalikan elemen terbesar di xs. (Level 8)
 func Max[T cmp.Ordered](xs []T) (T, error) {
-	panic("belum diimplementasikan")
+	if len(xs) == 0 {
+		var kosong T
+		return kosong, ErrDaftarKosong
+	}
+	max := xs[0]
+
+	for _, x := range xs {
+		if x > max {
+			max = x
+		}
+	}
+	return max, nil
 }
 
 // Gabung menyambung String() tiap elemen dengan pemisah sep. (Level 10)
