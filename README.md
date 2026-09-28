@@ -45,3 +45,13 @@ Karena ada beberapa hal yang tidak boleh di share ke publik, seperti API keys da
 
 ## Refleksi
 saya harusnya mengcommit setiap level yang saya telah kerjakan satu-satu, namun saya lupa dan akhirnya hanya mempunyai satu commit.
+
+## Analisis Pertemuan 4
+
+**Kenapa `var s TaskStore = MemoryStore{}` gagal dikompilasi sementara `var s TaskStore = NewMemoryStore()` berhasil?**
+
+Karena adanya method set, di Go method"nya harus sesuai dengan tipenya. `MemoryStore` adalah pointer receiver (menunjuk ke alamat) yang dimana dia menjadi sebuah interface. TaskStore tidak bisa memakai `MemoryStore{}` secara langsung, karena `MemoryStore{}` bertipe pointer. `NewMemoryStore()` adalah method yang mengembalikan pointer `*MemoryStore`, sehingga bisa digunakan sebagai value untuk `TaskStore`.
+
+**`Get` mengembalikan `Task` (salinan), bukan `*Task`. Apa akibatnya?**
+
+Karena `Get` mengembalikan **salinan** nilai `Task`, kode pemanggil yang mengubah hasilnya tidak mengubah data yang tersimpan di dalam store. Tapi, efeknya harus menyalin struct setiap kali `Get` dipanggil, karena `Task` yang dikembalikan adalah salinan, bukan pointer ke data asli.

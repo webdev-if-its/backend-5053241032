@@ -77,7 +77,10 @@ func (t *Task) Rename(judul string) error {
 
 // String membuat Task memenuhi fmt.Stringer. (Level 10)
 func (t Task) String() string {
-	panic("belum diimplementasikan")
+	if t.Selesai {
+		return fmt.Sprintf("[x] %v. %v", t.ID, t.Judul)
+	}
+	return fmt.Sprintf("[ ] %v. %v", t.ID, t.Judul)
 }
 
 // TaskStore adalah kontrak penyimpanan tugas. JANGAN diubah -- yang kalian
@@ -198,7 +201,14 @@ func Max[T cmp.Ordered](xs []T) (T, error) {
 
 // Gabung menyambung String() tiap elemen dengan pemisah sep. (Level 10)
 func Gabung[T fmt.Stringer](xs []T, sep string) string {
-	panic("belum diimplementasikan")
+	if len(xs) == 0 {
+		return ""
+	}
+	var result []string
+	for _, x := range xs {
+		result = append(result, x.String())
+	}
+	return strings.Join(result, sep)
 }
 
 func main() {
