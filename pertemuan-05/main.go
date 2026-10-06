@@ -72,7 +72,18 @@ func UnduhBerurutan(files []File) []Hasil {
 // UnduhSemua mengunduh semua file BERSAMAAN dengan sync.WaitGroup dan
 // mengembalikan hasilnya SESUAI URUTAN files. (Level 4-6)
 func UnduhSemua(files []File, unduh Pengunduh) []Hasil {
-	panic("belum diimplementasikan")
+	var wg sync.WaitGroup
+	var hasil = []Hasil{}
+
+	for _, f := range files {
+		wg.Add(1)
+		go func(f File) {
+			defer wg.Done()
+			hasil = append(hasil, unduh(f))
+		}(f)
+	}
+	wg.Wait()
+	return hasil
 }
 
 // UnduhKeChannel mengunduh semua file bersamaan dan mengirim tiap hasil ke
