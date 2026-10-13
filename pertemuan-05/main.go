@@ -96,7 +96,19 @@ func UnduhSemua(files []File, unduh Pengunduh) []Hasil {
 // UnduhKeChannel mengunduh semua file bersamaan dan mengirim tiap hasil ke
 // channel begitu selesai; channel ditutup setelah semuanya selesai. (Level 7)
 func UnduhKeChannel(files []File, unduh Pengunduh) <-chan Hasil {
-	panic("belum diimplementasikan")
+	var wg sync.WaitGroup
+	UnduhSemua(files, unduh)
+	ch := make(chan Hasil, len(files))
+
+	go func() {
+		defer close(ch)
+		for _, f := range files {
+			h := unduh(f)
+			ch <- h
+		}
+	}()
+	wg.Wait()
+	return ch
 }
 
 // UnduhBatas seperti UnduhSemua tapi paling banyak `maks` unduhan berjalan
