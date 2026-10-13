@@ -79,6 +79,11 @@ func UnduhSemua(files []File, unduh Pengunduh) []Hasil {
 		wg.Add(1)
 		go func(i int, f File) {
 			defer wg.Done()
+			defer func() {
+				if r := recover(); r != nil {
+					hasil[i].Err = fmt.Errorf("unduhan panic: %v", r)
+				}
+			}()
 			hasil[i] = unduh(f)
 		}(i, f)
 	}
