@@ -177,29 +177,47 @@ type Ringkasan struct {
 
 // String memformat ringkasan untuk laporan. (Level 10)
 func (r Ringkasan) String() string {
-	panic("belum diimplementasikan")
+	return fmt.Sprintf("%d dari %d berhasil, %d gagal, total %d KB",
+		r.Selesai, r.Total, r.Gagal, r.TotalKB)
 }
 
 // Progres mencatat progres unduhan dan AMAN dipakai banyak goroutine
 // sekaligus. (Level 10)
 type Progres struct {
-	mu sync.Mutex
-	// TODO: tambahkan field penghitung yang kalian butuhkan
+	mu      sync.Mutex
+	total   int
+	selesai int
+	gagal   int
+	totalKB int
 }
 
 // NewProgres membuat Progres untuk `total` unduhan. (Level 10)
 func NewProgres(total int) *Progres {
-	panic("belum diimplementasikan")
+	return &Progres{total: total}
 }
 
 // Catat mencatat satu hasil unduhan. (Level 10)
 func (p *Progres) Catat(h Hasil) {
-	panic("belum diimplementasikan")
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if h.Err != nil {
+		p.gagal++
+		return
+	}
+	p.selesai++
+	p.totalKB += h.UkuranKB
 }
 
 // Snapshot mengembalikan potret progres saat ini. (Level 10)
 func (p *Progres) Snapshot() Ringkasan {
-	panic("belum diimplementasikan")
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return Ringkasan{
+		Total:   p.total,
+		Selesai: p.selesai,
+		Gagal:   p.gagal,
+		TotalKB: p.totalKB,
+	}
 }
 
 func main() {
