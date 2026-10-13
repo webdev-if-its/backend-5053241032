@@ -55,3 +55,11 @@ Karena adanya method set, di Go method"nya harus sesuai dengan tipenya. `MemoryS
 **`Get` mengembalikan `Task` (salinan), bukan `*Task`. Apa akibatnya?**
 
 Karena `Get` mengembalikan **salinan** nilai `Task`, kode pemanggil yang mengubah hasilnya tidak mengubah data yang tersimpan di dalam store. Tapi, efeknya harus menyalin struct setiap kali `Get` dipanggil, karena `Task` yang dikembalikan adalah salinan, bukan pointer ke data asli.
+
+## Analisis Pertemuan 5
+*Kenapa hasil[i] = ... aman tanpa Mutex, sedangkan selesai++ tidak?*
+
+hasil[i] = ... aman karena setiap goroutine menulis ke indeks yang berbeda dalam slice hasil. Sedangkan selesai++ tidak aman karena banyak goroutine bisa mengakses dan memodifikasi variabel yang sama secara bersamaan tanpa sinkronisasi, yang dapat menyebabkan race condition.
+
+*Apa yang salah kalau wg.Add(1) ditulis di dalam goroutine?*
+Jika wg.Add(1) ditulis di dalam goroutine, maka WaitGroup mungkin tidak akan menunggu goroutine tersebut selesai, karena Add dan Done harus dipanggil dari thread yang sama.
