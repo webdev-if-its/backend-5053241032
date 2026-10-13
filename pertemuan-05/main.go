@@ -144,7 +144,27 @@ func UnduhBatas(files []File, unduh Pengunduh, maks int) ([]Hasil, error) {
 // GabungChannel menggabungkan banyak channel menjadi satu (fan-in); channel
 // hasil ditutup setelah SEMUA channel masukan tertutup. (Level 9)
 func GabungChannel(chs ...<-chan Hasil) <-chan Hasil {
-	panic("belum diimplementasikan")
+	keluar := make(chan Hasil)
+
+	var wg sync.WaitGroup
+	wg.Add(len(chs))
+
+	for _, ch := range chs {
+		go func(ch <-chan Hasil) {
+			defer wg.Done()
+			for h := range ch {
+				keluar <- h
+			}
+		}(ch)
+	}
+
+	// Satu goroutine khusus menutup, setelah semua penyalur selesai.
+	go func() {
+		wg.Wait()
+		close(keluar)
+	}()
+
+	return keluar
 }
 
 // Ringkasan adalah potret progres unduhan. (Level 10)
