@@ -114,7 +114,31 @@ func UnduhKeChannel(files []File, unduh Pengunduh) <-chan Hasil {
 // UnduhBatas seperti UnduhSemua tapi paling banyak `maks` unduhan berjalan
 // pada saat yang sama. (Level 8)
 func UnduhBatas(files []File, unduh Pengunduh, maks int) ([]Hasil, error) {
-	panic("belum diimplementasikan")
+	if maks < 1 {
+		return nil, ErrBatasTidakValid
+	}
+
+	var wg sync.WaitGroup
+	hasil := make([]Hasil, len(files))
+	sem := make(chan struct{}, maks)
+
+	for i, f := range files {
+		sem <- struct{}{} // ambil slot; blok kalau sudah penuh
+		wg.Add(1)
+		go func(i int, f File) {
+			defer wg.Done()
+			defer func() { <-sem }() // kembalikan slot
+			defer func() {
+				if r := recover(); r != nil {
+					hasil[i] = Hasil{Err: fmt.Errorf("unduhan panic: %v", r)}
+				}
+			}()
+			hasil[i] = unduh(f)
+		}(i, f)
+	}
+
+	wg.Wait()
+	return hasil, nil
 }
 
 // GabungChannel menggabungkan banyak channel menjadi satu (fan-in); channel
