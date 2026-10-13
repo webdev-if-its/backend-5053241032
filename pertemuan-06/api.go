@@ -35,6 +35,7 @@ func NewAPI(store TaskStore) *API {
 func (a *API) Routes() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /tasks", a.listTasks)
+	mux.HandleFunc("POST /tasks", a.createTask)
 	return mux
 }
 
@@ -62,7 +63,18 @@ func (a *API) listTasks(w http.ResponseWriter, r *http.Request) {
 
 // POST /tasks
 func (a *API) createTask(w http.ResponseWriter, r *http.Request) {
-	panic("belum diimplementasikan")
+	var in taskInput
+	json.NewDecoder(r.Body).Decode(&in)
+
+	store := a.store
+	t, err := store.Add(Task{Judul: in.Judul, Selesai: in.Selesai})
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusCreated, t)
+
 }
 
 // GET /tasks/{id}
