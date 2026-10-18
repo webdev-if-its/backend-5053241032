@@ -38,6 +38,7 @@ func (a *API) Routes() *http.ServeMux {
 	mux.HandleFunc("GET /tasks", a.listTasks)
 	mux.HandleFunc("POST /tasks", a.createTask)
 	mux.HandleFunc("GET /tasks/{id}", a.getTask)
+	mux.HandleFunc("PUT /tasks/{id}", a.updateTask)
 	return mux
 }
 
@@ -95,7 +96,19 @@ func (a *API) getTask(w http.ResponseWriter, r *http.Request) {
 
 // PUT /tasks/{id}
 func (a *API) updateTask(w http.ResponseWriter, r *http.Request) {
-	panic("belum diimplementasikan")
+	idstr := r.PathValue("id")
+	id, _ := strconv.Atoi(idstr)
+	var in taskInput
+	json.NewDecoder(r.Body).Decode(&in)
+
+	store := a.store
+	t, err := store.Update(Task{ID: id, Judul: in.Judul, Selesai: in.Selesai})
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, t)
 }
 
 // DELETE /tasks/{id}
