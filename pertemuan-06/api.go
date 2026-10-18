@@ -39,6 +39,7 @@ func (a *API) Routes() *http.ServeMux {
 	mux.HandleFunc("POST /tasks", a.createTask)
 	mux.HandleFunc("GET /tasks/{id}", a.getTask)
 	mux.HandleFunc("PUT /tasks/{id}", a.updateTask)
+	mux.HandleFunc("DELETE /tasks/{id}", a.deleteTask)
 	return mux
 }
 
@@ -113,5 +114,11 @@ func (a *API) updateTask(w http.ResponseWriter, r *http.Request) {
 
 // DELETE /tasks/{id}
 func (a *API) deleteTask(w http.ResponseWriter, r *http.Request) {
-	panic("belum diimplementasikan")
+	id, _ := strconv.Atoi(r.PathValue("id"))
+	err := a.store.Delete(id)
+	if err != nil {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
