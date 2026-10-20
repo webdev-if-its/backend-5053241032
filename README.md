@@ -63,3 +63,34 @@ hasil[i] = ... aman karena setiap goroutine menulis ke indeks yang berbeda dalam
 
 *Apa yang salah kalau wg.Add(1) ditulis di dalam goroutine?*
 Jika wg.Add(1) ditulis di dalam goroutine, maka WaitGroup mungkin tidak akan menunggu goroutine tersebut selesai, karena Add dan Done harus dipanggil dari thread yang sama.
+
+## Dokumentasi API Task Manager
+
+API ini menyediakan fitur manajemen tugas (Task Manager) berformat JSON dengan 5 endpoint utama. Berikut adalah spesifikasi dan aturan yang berlaku:
+
+### Daftar Endpoint
+
+| Method | Path | Deskripsi | Status Sukses | Status Gagal |
+|---|---|---|---|---|
+| GET | `/tasks` | Mengambil seluruh daftar tugas | 200 | 500 |
+| POST | `/tasks` | Membuat tugas baru | 201 | 400, 500 |
+| GET | `/tasks/{id}` | Mengambil detail tugas berdasarkan ID | 200 | 400, 404, 500 |
+| PUT | `/tasks/{id}` | Memperbarui data tugas berdasarkan ID | 200 | 400, 404, 500 |
+| DELETE| `/tasks/{id}` | Menghapus tugas dari sistem | 204 | 400, 404, 500 |
+
+### Contoh Request & Respons
+
+**Contoh Request Body (POST / PUT):**
+Permintaan pembuatan atau pembaruan tugas hanya menerima field yang diizinkan (ID dibuat otomatis oleh sistem).
+```json
+{
+  "judul": "Menyelesaikan tugas backend level 10",
+  "selesai": false
+}
+
+Penjelasan Desain dan Penanganan Error
+1. Kenapa ID yang bukan angka (misal /tasks/abc) mengembalikan 400, bukan 404?
+Status 400 (Bad Request) digunakan karena klien mengirimkan input dengan sintaks atau format yang salah. Endpoint mengharapkan sebuah angka (int), namun menerima string. Server menolak permintaan ini di awal validasi karena cacat format, sebelum mencarinya ke database. Status 404 (Not Found) hanya dikembalikan jika format ID dari klien sudah benar (berupa angka), namun setelah dicari, data dengan ID tersebut memang tidak tersedia.
+
+2. Kenapa error 500 tidak menampilkan detail aslinya ke klien?
+Status 500 (Internal Server Error) menandakan terjadinya kendala di sisi server (misalnya database gagal merespons). Detail asli dari error ini tidak dikembalikan kepada klien demi keamanan; pesan asli bisa membocorkan kredensial, IP database, atau arsitektur aplikasi ke pihak luar. Sebagai gantinya, klien hanya menerima pesan generik seperti {"error":"terjadi kesalahan internal"}, sementara detail error aslinya dicatat (print) ke dalam log server untuk keperluan pelacakan bug oleh tim internal.
