@@ -87,6 +87,7 @@ Permintaan pembuatan atau pembaruan tugas hanya menerima field yang diizinkan (I
   "judul": "Menyelesaikan tugas backend level 10",
   "selesai": false
 }
+```
 
 Penjelasan Desain dan Penanganan Error
 1. Kenapa ID yang bukan angka (misal /tasks/abc) mengembalikan 400, bukan 404?
