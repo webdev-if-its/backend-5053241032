@@ -104,5 +104,8 @@ func RequireJSON(next http.Handler) http.Handler {
 // NewHandler menyusun API + seluruh middleware menjadi satu http.Handler yang
 // siap dipakai server. (Level 10)
 func NewHandler(store TaskStore) http.Handler {
-	panic("belum diimplementasikan")
+	api := NewAPI(store)
+	mux := api.Routes()
+
+	return Chain(mux, Logging, Recover, RequireJSON)
 }
