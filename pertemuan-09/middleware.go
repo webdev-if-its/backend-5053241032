@@ -24,14 +24,18 @@ func Chain(h http.Handler, mws ...Middleware) http.Handler {
 // WriteHeader) adalah 200. (Level 1-2)
 type statusRecorder struct {
 	http.ResponseWriter
-	status int
+	status      int
+	wroteHeader bool
 }
 
 // WriteHeader mencatat status lalu meneruskannya ke ResponseWriter asli.
 // Hanya panggilan PERTAMA yang dicatat. (Level 2)
 func (sr *statusRecorder) WriteHeader(code int) {
-	sr.status = code
-	sr.ResponseWriter.WriteHeader(code)
+	if !sr.wroteHeader {
+		sr.status = code
+		sr.wroteHeader = true
+		sr.ResponseWriter.WriteHeader(code)
+	}
 }
 
 // Logging mencatat SATU baris per request lewat log.Printf dengan format
@@ -42,7 +46,7 @@ func Logging(next http.Handler) http.Handler {
 
 		recorder := &statusRecorder{
 			ResponseWriter: w,
-			status:         http.StatusOK, // Default status
+			status:         http.StatusOK, // Default status (200) jika WriteHeader tidak pernah dipanggil
 		}
 
 		next.ServeHTTP(recorder, r)
