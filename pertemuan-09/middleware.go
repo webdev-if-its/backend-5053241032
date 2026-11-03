@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"runtime/debug"
 	"time"
 )
 
@@ -62,7 +63,22 @@ func Logging(next http.Handler) http.Handler {
 // Recover menangkap panic dari handler di bawahnya: catat ke log (pesan +
 // stack trace), balas 500 JSON generik. (Level 4-6)
 func Recover(next http.Handler) http.Handler {
-	panic("belum diimplementasikan")
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if err := recover(); err != nil {
+				// Level 5: Catat nilai panic dan stack trace ke log server
+				log.Printf("PANIC: %v\n%s", err, debug.Stack())
+
+				// Level 4: Balas 500 ke klien dengan pesan generik
+				// (Menggunakan writeJSON yang sudah dibuat di api.go)
+				writeJSON(w, http.StatusInternalServerError, map[string]string{
+					"error": "terjadi kesalahan internal",
+				})
+			}
+		}()
+
+		next.ServeHTTP(w, r)
+	})
 }
 
 // RequireJSON menolak POST/PUT/PATCH yang Content-Type-nya bukan
