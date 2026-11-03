@@ -95,3 +95,10 @@ Status 400 (Bad Request) digunakan karena klien mengirimkan input dengan sintaks
 
 2. Kenapa error 500 tidak menampilkan detail aslinya ke klien?
 Status 500 (Internal Server Error) menandakan terjadinya kendala di sisi server (misalnya database gagal merespons). Detail asli dari error ini tidak dikembalikan kepada klien demi keamanan; pesan asli bisa membocorkan kredensial, IP database, atau arsitektur aplikasi ke pihak luar. Sebagai gantinya, klien hanya menerima pesan generik seperti {"error":"terjadi kesalahan internal"}, sementara detail error aslinya dicatat (print) ke dalam log server untuk keperluan pelacakan bug oleh tim internal.
+## Analisis Pertemuan 9
+
+1. Kenapa `Recover` harus berada di dalam `Logging`?
+Middleware `Recover` harus diletakkan di **dalam** `Logging` (urutan `Logging` di luar, `Recover` di dalam) agar ketika handler mengalami panic, panic tersebut ditangkap oleh `Recover` dan diubah menjadi HTTP status 500. Karena `Logging` berada di luar, ia tetap menunggu `Recover` selesai bekerja, sehingga status 500 tersebut berhasil dicatat di log. Jika urutannya dibalik (`Recover` di luar, `Logging` di dalam), maka ketika handler panic, `Logging` ikut mati seketika sebelum sempat mencatat apapun, sehingga request yang menyebabkan panic tersebut akan hilang tanpa jejak di log.
+
+2. Apakah `Recover` menyelamatkan goroutine baru?
+Tidak. Middleware `Recover` (yang menggunakan `defer recover()`) hanya bisa menangkap panic yang terjadi pada goroutine yang persis sama dengan tempat ia dieksekusi (goroutine utama request tersebut). Jika handler kita membuat `goroutine` baru secara asinkron dan terjadi panic di dalam goroutine baru tersebut, panic itu akan lolos dari jangkauan `Recover` dan tetap menyebabkan server Go *crash* atau mati total.
