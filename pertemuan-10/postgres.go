@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib" // mendaftarkan driver "pgx" untuk database/sql
@@ -95,7 +96,30 @@ func (s *PostgresStore) Migrate() error {
 
 // Add menyimpan tugas baru; ID dibuat oleh database. (Level 3)
 func (s *PostgresStore) Add(t Task) (Task, error) {
-	panic("belum diimplementasikan")
+	// 1. Bersihkan spasi di awal dan akhir judul
+	judulTrim := strings.TrimSpace(t.Judul)
+
+	// 2. Validasi input: jika kosong, tolak sebelum menyentuh database
+	if judulTrim == "" {
+		return Task{}, ErrInputKosong
+	}
+
+	// 3. Siapkan context dengan batas waktu
+	ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
+	defer cancel()
+
+	// 4. Query INSERT dengan placeholder ($1, $2) dan RETURNING id
+	query := `INSERT INTO tasks (judul, selesai) VALUES ($1, $2) RETURNING id`
+
+	// 5. Eksekusi query dan tangkap ID yang dihasilkan (RETURNING id -> Scan)
+	err := s.db.QueryRowContext(ctx, query, judulTrim, t.Selesai).Scan(&t.ID)
+	if err != nil {
+		return Task{}, fmt.Errorf("add task: %w", err)
+	}
+
+	// 6. Perbarui struct dengan judul yang sudah bersih dan kembalikan
+	t.Judul = judulTrim
+	return t, nil
 }
 
 // Get mengambil satu tugas menurut ID. (Level 4)
