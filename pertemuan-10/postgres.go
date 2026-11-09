@@ -204,7 +204,43 @@ func (s *PostgresStore) Update(t Task) (Task, error) {
 // TambahBanyak menyimpan banyak tugas sekaligus memakai satu prepared
 // statement. (Level 6 -- atomik di Level 8)
 func (s *PostgresStore) TambahBanyak(judul []string) ([]Task, error) {
-	panic("belum diimplementasikan")
+	if len(judul) == 0 {
+		return []Task{}, nil
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
+	defer cancel()
+
+	query := `INSERT INTO tasks (judul, selesai) VALUES ($1, false) RETURNING id`
+	stmt, err := s.db.PrepareContext(ctx, query)
+	if err != nil {
+		return nil, fmt.Errorf("prepare statement: %w", err)
+	}
+	defer stmt.Close()
+
+	tasks := make([]Task, 0, len(judul))
+
+	for _, j := range judul {
+		judulTrim := strings.TrimSpace(j)
+
+		if judulTrim == "" {
+			return nil, ErrInputKosong
+		}
+
+		var id int
+		err := stmt.QueryRowContext(ctx, judulTrim).Scan(&id)
+		if err != nil {
+			return nil, fmt.Errorf("execute statement: %w", err)
+		}
+
+		tasks = append(tasks, Task{
+			ID:      id,
+			Judul:   judulTrim,
+			Selesai: false,
+		})
+	}
+
+	return tasks, nil
 }
 
 // Delete menghapus tugas dan mencatat aksinya ke task_logs DALAM SATU
