@@ -211,18 +211,28 @@ func (s *PostgresStore) TambahBanyak(judul []string) ([]Task, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
 	defer cancel()
 
+	// 1. Mulai Transaksi
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("begin tx: %w", err)
+	}
+
+	// 2. Pola Aman: selalu defer Rollback. Jika Commit berhasil di akhir,
+	// Rollback ini akan diabaikan dengan aman.
+	defer tx.Rollback()
+
+	// 3. Buat Prepared Statement menggunakan objek transaksi (tx)
 	query := `INSERT INTO tasks (judul, selesai) VALUES ($1, false) RETURNING id`
-	stmt, err := s.db.PrepareContext(ctx, query)
+	stmt, err := tx.PrepareContext(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("prepare statement: %w", err)
 	}
-	defer stmt.Close()
+	defer stmt.Close() // Pastikan statement juga ditutup
 
 	tasks := make([]Task, 0, len(judul))
 
 	for _, j := range judul {
 		judulTrim := strings.TrimSpace(j)
-
 		if judulTrim == "" {
 			return nil, ErrInputKosong
 		}
@@ -238,6 +248,10 @@ func (s *PostgresStore) TambahBanyak(judul []string) ([]Task, error) {
 			Judul:   judulTrim,
 			Selesai: false,
 		})
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("commit tx: %w", err)
 	}
 
 	return tasks, nil
