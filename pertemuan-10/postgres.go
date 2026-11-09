@@ -246,5 +246,39 @@ func (s *PostgresStore) TambahBanyak(judul []string) ([]Task, error) {
 // Delete menghapus tugas dan mencatat aksinya ke task_logs DALAM SATU
 // TRANSAKSI. (Level 7-8)
 func (s *PostgresStore) Delete(id int) error {
-	panic("belum diimplementasikan")
+	ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
+	defer cancel()
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin tx: %w", err)
+	}
+
+	defer tx.Rollback()
+
+	deleteQuery := `DELETE FROM tasks WHERE id = $1`
+	res, err := tx.ExecContext(ctx, deleteQuery, id)
+	if err != nil {
+		return fmt.Errorf("delete task: %w", err)
+	}
+
+	rowsAffected, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("cek rows affected: %w", err)
+	}
+	if rowsAffected == 0 {
+		return ErrTugasTidakDitemukan
+	}
+
+	logQuery := `INSERT INTO task_logs (task_id, aksi) VALUES ($1, 'hapus')`
+	_, err = tx.ExecContext(ctx, logQuery, id)
+	if err != nil {
+		return fmt.Errorf("insert log: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit tx: %w", err)
+	}
+
+	return nil
 }
