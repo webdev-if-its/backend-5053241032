@@ -173,7 +173,32 @@ func (s *PostgresStore) List() ([]Task, error) {
 
 // Update mengganti judul dan status selesai tugas ber-ID t.ID. (Level 5)
 func (s *PostgresStore) Update(t Task) (Task, error) {
-	panic("belum diimplementasikan")
+	judulTrim := strings.TrimSpace(t.Judul)
+	if judulTrim == "" {
+		return Task{}, ErrInputKosong
+	}
+	t.Judul = judulTrim
+
+	ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
+	defer cancel()
+
+	query := `UPDATE tasks SET judul = $1, selesai = $2 WHERE id = $3`
+
+	result, err := s.db.ExecContext(ctx, query, t.Judul, t.Selesai, t.ID)
+	if err != nil {
+		return Task{}, fmt.Errorf("update task: %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return Task{}, fmt.Errorf("cek rows affected: %w", err)
+	}
+
+	if rowsAffected == 0 {
+		return Task{}, ErrTugasTidakDitemukan
+	}
+
+	return t, nil
 }
 
 // TambahBanyak menyimpan banyak tugas sekaligus memakai satu prepared
