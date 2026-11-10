@@ -80,7 +80,13 @@ func decodeInput(w http.ResponseWriter, r *http.Request) (taskInput, bool) {
 // error-nya dengan `_` -- ganti dengan penanganan yang benar (teruskan ke
 // writeError supaya klien mendapat 500 generik, bukan 200 dengan data kosong).
 func (a *API) listTasks(w http.ResponseWriter, r *http.Request) {
-	tugas, _ := a.store.List()
+	tugas, err := a.store.List()
+
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+
 	writeJSON(w, http.StatusOK, tugas)
 }
 
