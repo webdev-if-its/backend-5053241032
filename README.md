@@ -95,10 +95,23 @@ Status 400 (Bad Request) digunakan karena klien mengirimkan input dengan sintaks
 
 2. Kenapa error 500 tidak menampilkan detail aslinya ke klien?
 Status 500 (Internal Server Error) menandakan terjadinya kendala di sisi server (misalnya database gagal merespons). Detail asli dari error ini tidak dikembalikan kepada klien demi keamanan; pesan asli bisa membocorkan kredensial, IP database, atau arsitektur aplikasi ke pihak luar. Sebagai gantinya, klien hanya menerima pesan generik seperti {"error":"terjadi kesalahan internal"}, sementara detail error aslinya dicatat (print) ke dalam log server untuk keperluan pelacakan bug oleh tim internal.
+
+## Analisis Pertemuan 7
+
+1. `Delete` tugas dan `INSERT` log harus berada dalam satu **transaksi** untuk menjamin sifat **atomik** (semua berhasil atau tidak sama sekali). Jika keduanya dijalankan sebagai dua statement terpisah dan statement kedua (INSERT log) gagal, maka tugas sudah telanjur terhapus namun riwayat penghapusannya hilang. Hal ini merusak integritas data. Dengan transaksi, kegagalan saat INSERT log akan memicu **rollback**, sehingga tugas batal dihapus dan konsistensi data tetap terjaga.
+
+2. Perintah `docker compose up -d` selesai dengan cepat karena ia hanya memerintahkan Docker untuk menghidupkan *container*, lalu langsung mengembalikan kendali ke terminal. Padahal, *service* PostgreSQL di dalamnya masih membutuhkan waktu beberapa detik untuk *booting* dan membuka port. Jika aplikasi Go langsung mencoba terkoneksi saat itu, pasti akan gagal (*connection refused*). Kombinasi **healthcheck** dan flag `--wait` menolong dengan cara menahan terminal dan secara aktif mengecek kesiapan database (menggunakan `pg_isready`). Terminal baru akan dikembalikan setelah database benar-benar **siap** menerima koneksi.
 ## Analisis Pertemuan 9
+
 
 1. Kenapa `Recover` harus berada di dalam `Logging`?
 Middleware `Recover` harus diletakkan di **dalam** `Logging` (urutan `Logging` di luar, `Recover` di dalam) agar ketika handler mengalami panic, panic tersebut ditangkap oleh `Recover` dan diubah menjadi HTTP status 500. Karena `Logging` berada di luar, ia tetap menunggu `Recover` selesai bekerja, sehingga status 500 tersebut berhasil dicatat di log. Jika urutannya dibalik (`Recover` di luar, `Logging` di dalam), maka ketika handler panic, `Logging` ikut mati seketika sebelum sempat mencatat apapun, sehingga request yang menyebabkan panic tersebut akan hilang tanpa jejak di log.
 
 2. Apakah `Recover` menyelamatkan goroutine baru?
 Tidak. Middleware `Recover` (yang menggunakan `defer recover()`) hanya bisa menangkap panic yang terjadi pada goroutine yang persis sama dengan tempat ia dieksekusi (goroutine utama request tersebut). Jika handler kita membuat `goroutine` baru secara asinkron dan terjadi panic di dalam goroutine baru tersebut, panic itu akan lolos dari jangkauan `Recover` dan tetap menyebabkan server Go *crash* atau mati total.
+
+## Analisis Pertemuan 10
+
+1. `Delete` tugas dan `INSERT` log harus berada dalam satu **transaksi** untuk menjamin sifat **atomik** (semua berhasil atau tidak sama sekali). Jika keduanya dijalankan sebagai dua statement terpisah dan statement kedua (INSERT log) gagal, maka tugas sudah telanjur terhapus namun riwayat penghapusannya hilang. Hal ini merusak integritas data. Dengan transaksi, kegagalan saat INSERT log akan memicu **rollback**, sehingga tugas batal dihapus dan konsistensi data tetap terjaga.
+
+2. Perintah `docker compose up -d` selesai dengan cepat karena ia hanya memerintahkan Docker untuk menghidupkan *container*, lalu langsung mengembalikan kendali ke terminal. Padahal, *service* PostgreSQL di dalamnya masih membutuhkan waktu beberapa detik untuk *booting* dan membuka port. Jika aplikasi Go langsung mencoba terkoneksi saat itu, pasti akan gagal (*connection refused*). Kombinasi **healthcheck** dan flag `--wait` menolong dengan cara menahan terminal dan secara aktif mengecek kesiapan database (menggunakan `pg_isready`). Terminal baru akan dikembalikan setelah database benar-benar **siap** menerima koneksi.
