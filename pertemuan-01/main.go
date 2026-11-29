@@ -27,7 +27,7 @@ func Sapa(nama string) string {
 // TODO(Level 5): gabungkan Nama, NRP, dan hasil runtime.Version() jadi satu
 // string siap cetak (lihat contoh format di SOAL.md).
 func CetakInfo(nama string) string {
-	return fmt.Sprintf("Nama: %s\nNRP: %s\nVersion: %s", nama, NRP, runtime.Version())
+	return fmt.Sprintf("Nama: %s\nNRP: %s\nVersion: %s\n%s", nama, NRP, runtime.Version(), Sapa(nama))
 }
 
 func main() {
